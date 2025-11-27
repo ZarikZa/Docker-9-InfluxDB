@@ -1,0 +1,60 @@
+version: '3'
+services:
+  influx-db:
+    image: influxdb:latest
+    container_name: influx-db
+    restart: always
+    ports:
+      - "8164:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - etc_influxdb_data:/etc/influxdb2
+    environment:
+      - TZ=Europe/Moscow
+    networks:
+      - graf_monitoring_system
+
+  telegraf:
+    image: telegraf:latest
+    container_name: telegraf
+    restart: always
+    depends_on:
+      - influx-db
+      - postgres
+    networks:
+      - graf_monitoring_system
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys:/rootfs/sys:ro
+      - /proc:/rootfs/proc:ro
+      - /etc:/rootfs/etc:ro
+    environment:
+      - TZ=Europe/Moscow
+      - HOST_SYS=/rootfs/sys
+      - HOST_PROC=/rootfs/proc
+      - HOST_ETC=/rootfs/etc
+    privileged: true
+
+  postgres:
+    image: postgres:latest
+    container_name: postgresInflux
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1  
+      POSTGRES_DB: fluxdb
+    ports:
+      - "5438:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/postgres_data
+    networks:
+      - graf_monitoring_system
+
+volumes:
+  influxdb_data:
+  postgres_data:
+  etc_influxdb_data:
+
+networks:
+  graf_monitoring_system:
+    external: true
